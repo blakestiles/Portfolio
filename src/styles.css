@@ -1,0 +1,3671 @@
+/*
+ * A night world seen through one camera. Chapters open loud, with a huge title over the
+ * scene, then settle onto calm sheets. The page itself stays flat and quiet: no boxes,
+ * one accent, and everything hung in one centred column.
+ */
+:root {
+  --ink: #07090d;
+  --bone: #eef1f6;
+  --soft: #a7b0be;
+  --line: #ffffff24;
+  /* backing of what scrolls over the world: near enough to it in lightness not to flash as it passes */
+  --panel: #11264a;
+  --accent: #9dbcf5;
+  /* one way of moving everywhere: quick to answer, slow to settle */
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --edge: 20px;
+  --column: max(var(--edge), calc((100vw - 1240px) / 2));
+}
+
+@media (min-width: 768px) {
+  :root {
+    --edge: 32px;
+  }
+}
+
+/* every chapter has its own light, in the scene and in what is lit on the page */
+#about { --accent: #b9b0f7; }
+#skills { --accent: #a99cf5; }
+#experience { --accent: #7fd3cf; }
+#projects { --accent: #86a8ff; }
+#contact,
+.footer { --accent: #a5dcf0; }
+
+::selection {
+  background: var(--accent);
+  color: var(--ink);
+}
+
+/* ---------- defaults ---------- */
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-padding-block: 64px;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  overflow-x: clip;
+  background: var(--ink);
+  font-family: 'Geist', sans-serif;
+  line-height: 1.5;
+  letter-spacing: -0.006em;
+  color: var(--bone);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+h2 {
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+h3 {
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+textarea {
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+img,
+svg,
+video,
+canvas {
+  display: block;
+}
+
+img,
+video {
+  max-width: 100%;
+  height: auto;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--ink);
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background: #30363d;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-delay: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+main {
+  overflow-x: clip;
+}
+
+.page {
+  position: relative;
+  isolation: isolate;
+}
+
+.scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  opacity: 0;
+  pointer-events: none;
+}
+
+html[data-scene='on'] .scene {
+  opacity: 1;
+  transition: opacity 0.3s;
+}
+
+.page :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+/* a chapter that was jumped to, not a control */
+.page [tabindex='-1']:focus-visible {
+  outline: none;
+}
+
+/* ---------- type and shared pieces ---------- */
+
+.column {
+  padding-inline: var(--column);
+}
+
+.display {
+  margin: 0;
+  font-size: clamp(3.4rem, 9.6vw, 10.5rem);
+  font-weight: 600;
+  line-height: 0.86;
+  letter-spacing: -0.062em;
+  text-wrap: balance;
+  color: var(--bone);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  /* the visible letters are the ones to copy */
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* letters wait below the edge of their word and rise through it */
+.kinetic-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.kinetic:not([data-done]) .kinetic-word {
+  clip-path: inset(-0.2em -0.12em -0.17em -0.12em);
+}
+
+.kinetic-letter {
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kinetic[data-wait]:not([data-in]) .kinetic-letter {
+    visibility: hidden;
+  }
+
+  .kinetic[data-in] .kinetic-letter {
+    animation: letter-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i) * 22ms) backwards;
+  }
+}
+
+@keyframes letter-in {
+  from { transform: translateY(1.22em); }
+}
+
+.display-small {
+  font-size: clamp(3rem, 5vw, 5.4rem);
+  line-height: 0.92;
+}
+
+.serif {
+  max-width: 27ch;
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: clamp(1.55rem, 2.7vw, 2.7rem);
+  font-weight: 300;
+  line-height: 1.08;
+  letter-spacing: -0.028em;
+  text-wrap: pretty;
+  color: var(--bone);
+}
+
+.copy {
+  max-width: 56ch;
+  font-size: 1.02rem;
+  line-height: 1.6;
+  color: #c6ceda;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 99px;
+  background: #151b26e0;
+  box-shadow: inset 0 0 0 1px #ffffff24;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--bone);
+  transition: background 0.25s, color 0.25s, transform 0.25s;
+}
+
+.btn svg {
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* light fills a button from the left */
+.btn {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: #33415d;
+  transform: translateX(-101%);
+  transition: transform 0.55s var(--ease);
+}
+
+.btn:focus-visible::before {
+  transform: none;
+}
+
+.btn:focus-visible svg {
+  transform: translateY(2px) scale(1.12);
+}
+
+@media (hover: hover) {
+  .btn:hover:not(:disabled)::before {
+    transform: none;
+  }
+
+  .btn:hover:not(:disabled) svg {
+    transform: translateY(2px) scale(1.12);
+  }
+}
+
+/* an arrow leaves the way it points, and comes in again from behind */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(.btn, .text-link):hover:not(:disabled) svg:is([class*='lucide-arrow'], .lucide-external-link, .lucide-send) {
+    transform: none;
+    animation: through 0.5s var(--ease);
+  }
+}
+
+.lucide-arrow-down { --go: 0, 15px; --come: 0, -15px; }
+.lucide-arrow-right { --go: 15px, 0; --come: -15px, 0; }
+.lucide-arrow-left { --go: -15px, 0; --come: 15px, 0; }
+:is(.lucide-arrow-up-right, .lucide-external-link, .lucide-send) { --go: 12px, -12px; --come: -12px, 12px; }
+
+@keyframes through {
+  30% { opacity: 0; transform: translate(var(--go)); }
+  31% { opacity: 0; transform: translate(var(--come)); }
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn-solid {
+  box-shadow: none;
+  background: var(--bone);
+  color: var(--ink);
+}
+
+.btn-solid::before {
+  background: #9dbcf5;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+}
+
+.btn-small {
+  min-height: 44px;
+  padding: 0 18px;
+}
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 500;
+}
+
+.text-link,
+.footer a,
+.nav-links a {
+  background: linear-gradient(currentColor, currentColor) 0 calc(50% + 0.75em) / 0 1px no-repeat;
+  transition: background-size 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.text-link:hover,
+.footer a:hover,
+.nav-links a:hover {
+  background-size: 100% 1px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 14.5px;
+  color: var(--soft);
+}
+
+/* the first screen of a chapter: a title in the middle of the scene and nothing else */
+.opener {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 36px;
+  min-height: 100vh;
+  min-height: 100svh;
+  position: relative;
+  padding-block: 64px;
+  text-align: center;
+}
+
+/* shade behind the title, so it reads over a moon or a lit doorway as well */
+.opener::before {
+  content: '';
+  position: absolute;
+  inset: 12% 0;
+  z-index: -1;
+  background: radial-gradient(closest-side, #07090dad, #07090d00);
+  pointer-events: none;
+}
+
+/* a calm area: the world goes on behind it, faintly */
+.sheet {
+  --lip: 24vh;
+  position: relative;
+  padding-block: 20vh;
+  background: linear-gradient(var(--panel), var(--panel)) 0 var(--lip) / 100% calc(100% - 2 * var(--lip)) no-repeat;
+}
+
+/* a panel that comes up narrow and widens until it fills the page, and narrows again as it leaves: only its two ends move */
+.sheet::before,
+.sheet::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: calc(var(--lip) + 1px);
+  border-radius: 44px 44px 0 0;
+  background: linear-gradient(#11264a00, var(--panel) 80%);
+  box-shadow: inset 0 2px 0 -0.5px color-mix(in srgb, var(--accent) 60%, transparent);
+  pointer-events: none;
+}
+
+.sheet::after {
+  inset: auto 0 0;
+  border-radius: 0 0 44px 44px;
+  background: linear-gradient(var(--panel) 20%, #11264a00);
+  box-shadow: none;
+}
+
+/* ---------- the curtain between chapters ---------- */
+
+.curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  overflow: clip;
+  pointer-events: none;
+}
+
+.curtain i {
+  /* a hair of overlap, so that no seam shows */
+  margin-right: -1px;
+  border-left: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  background: linear-gradient(color-mix(in srgb, var(--accent) 34%, #0a0f1c), #0a0f1c 70%);
+  transform-origin: 50% 100%;
+}
+
+.curtain b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  font-size: min(clamp(3.4rem, 11vw, 11.5rem), 12.5vw);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.062em;
+  color: var(--bone);
+  grid-auto-flow: column;
+  /* the line the letters roll up from, and room for the tails of g and p */
+  clip-path: inset(calc(50% - 0.62em) 0);
+}
+
+.curtain span {
+  line-height: 1.24;
+  white-space: pre;
+}
+
+/*
+ * Entrances. Things are built the way the worlds are: a line of light is drawn, and blocks turn into
+ * place from it. Each plays whenever its section comes into view, with transforms and opacity only, and only what a script has marked
+ * as waiting is hidden; never from someone who reached it with the keyboard.
+ */
+.opener .display::after {
+  content: '';
+  display: block;
+  width: min(62vw, 620px);
+  height: 2px;
+  margin: 0.34em auto 0;
+  background: linear-gradient(90deg, transparent, var(--accent) 50%, transparent);
+}
+
+/* a thread of light leads down out of one section and into the title of the next */
+.opener::after {
+  content: '';
+  position: absolute;
+  top: -9vh;
+  left: 50%;
+  width: 2px;
+  height: 34vh;
+  background: linear-gradient(transparent, var(--accent) 70%, transparent);
+  opacity: 0;
+  transform-origin: 50% 0;
+  pointer-events: none;
+}
+
+.shutters {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .opener .display::after {
+    transition: transform 1.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .opener .display:has([data-wait]:not([data-in]))::after {
+    transform: scaleX(0);
+  }
+
+  .reveal[data-wait]:not([data-in], :focus-within) :is(.rise, .unfold, .deal, .draw, .pop, .word) {
+    opacity: 0;
+  }
+
+  .reveal[data-wait][data-in] {
+    .rise {
+      animation: rise 0.9s calc(var(--n, 0) * 90ms + 100ms) cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+
+    /* hinged along its upper edge */
+    .unfold {
+      transform-origin: 50% 0;
+      animation: unfold 1.1s calc(var(--n, 0) * 130ms + 100ms) cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
+    }
+
+    /* dealt from the left, turning face up */
+    .deal {
+      transform-origin: 0 50%;
+      animation: deal 1s calc(var(--n, 0) * 110ms + 100ms) cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
+    }
+
+    .courses::before {
+      animation: line-down 1.6s 0.2s var(--ease) backwards;
+    }
+
+    .draw {
+      animation: slide 0.9s calc(var(--n, 0) * 110ms + 100ms) cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+
+    .draw::before {
+      animation: line 1.2s calc(var(--n, 0) * 110ms + 100ms) cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+
+    .word {
+      animation: lit 0.6s calc(var(--w) * 0.25s) var(--ease) backwards;
+    }
+
+    .pop {
+      animation: pop 0.7s calc(var(--n, 0) * 70ms + 100ms) var(--ease) backwards;
+    }
+
+    .reel-digit::before {
+      animation: spin 1.9s calc(var(--i, 0) * 180ms + var(--n, 0) * 90ms + 200ms) cubic-bezier(0.12, 0.85, 0.2, 1) backwards;
+    }
+
+    .shutters i {
+      animation: shutter 0.45s calc(var(--n) * 20ms) cubic-bezier(0.5, 0, 0.3, 1) both;
+    }
+
+    .portrait-glass::before {
+      animation: glint 1.5s 1.7s cubic-bezier(0.5, 0, 0.2, 1);
+    }
+  }
+
+  .reveal[data-wait] .shutters {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template: repeat(4, 1fr) / repeat(3, 1fr);
+    perspective: 900px;
+  }
+
+  .shutters i {
+    border: 1px solid #2c3a52;
+    background: #1a2335;
+  }
+
+  .portrait-glass::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(105deg, #fff0 40%, #dbe6fa3d 50%, #fff0 60%);
+    transform: translateX(-100%);
+    pointer-events: none;
+  }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(44px); }
+  12% { opacity: 1; }
+}
+
+@keyframes lit {
+  from { transform: translateY(0.4em); }
+}
+
+@keyframes pop {
+  from { opacity: 0; transform: translateY(14px) scale(0.6); }
+  12% { opacity: 1; }
+}
+
+@keyframes unfold {
+  from { opacity: 0; transform: perspective(900px) rotateX(-88deg); }
+  12% { opacity: 1; }
+}
+
+@keyframes deal {
+  from { opacity: 0; transform: perspective(700px) translate3d(-70px, 30px, 0) rotateY(-82deg); }
+  12% { opacity: 1; }
+}
+
+@keyframes slide {
+  from { opacity: 0; transform: translateX(-70px); }
+  12% { opacity: 1; }
+}
+
+@keyframes line {
+  from { transform: scaleX(0); }
+}
+
+@keyframes spin {
+  from { transform: none; }
+}
+
+@keyframes shutter {
+  to { transform: rotateY(-90deg); visibility: hidden; }
+}
+
+@keyframes glint {
+  to { transform: translateX(100%); }
+}
+
+/* a counter: the digit keeps its own width while a strip of digits runs behind its window */
+.reel,
+.reel-digit {
+  position: relative;
+  display: inline-block;
+}
+
+.reel {
+  line-height: 1.1;
+}
+
+.reel-digit {
+  overflow: clip;
+  overflow-clip-margin: 0.03em;
+  vertical-align: bottom;
+}
+
+/* unseen, but this is the digit that is selected and copied */
+.reel i {
+  font-style: normal;
+  color: transparent;
+}
+
+.reel i::selection {
+  color: transparent;
+}
+
+/* drawn by the stylesheet, so that it is no text of the page */
+.reel-digit::before {
+  content: attr(data-strip);
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: pre;
+  color: var(--bone);
+  pointer-events: none;
+  /* the last of its four rows */
+  transform: translateY(calc(-100% * 3 / 4));
+}
+
+.tilt {
+  position: relative;
+}
+
+.tilt-face {
+  position: relative;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .tilt-face {
+    transform: perspective(1200px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+/* ---------- navigation ---------- */
+
+.nav {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  height: 64px;
+  padding-inline: var(--edge);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+/* the bar holds links, so it has to hide what passes under it */
+.nav::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -10px;
+  z-index: -1;
+  background: linear-gradient(#07090df2 78%, #07090d00);
+  pointer-events: none;
+}
+
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.nav-name {
+  margin-right: auto;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.nav-chapters,
+.nav-links {
+  display: flex;
+  gap: 24px;
+}
+
+.nav-chapters a {
+  color: var(--soft);
+  transition: color 0.3s;
+}
+
+.nav-chapters a:hover,
+.nav-chapters a[aria-current] {
+  color: var(--bone);
+}
+
+.roll {
+  position: relative;
+  display: block;
+  overflow: clip;
+}
+
+.roll > span {
+  display: block;
+}
+
+.roll::after {
+  content: attr(data-text);
+  /* where it can be said, the copy is not to be read out */
+  content: attr(data-text) / '';
+  position: absolute;
+  inset: 0;
+  color: var(--accent);
+  transform: translateY(101%);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .roll > span,
+  .roll::after {
+    transition: transform 0.5s var(--ease);
+  }
+
+  a:hover > .roll > span {
+    transform: translateY(-101%);
+  }
+
+  a:hover > .roll::after {
+    transform: none;
+  }
+}
+
+/* ---------- command menu ---------- */
+
+.command-open {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-inline: -14px;
+  border-radius: 50%;
+  color: var(--soft);
+  transition: color 0.3s;
+}
+
+.command-open:is(:hover, :focus-visible) {
+  color: var(--bone);
+}
+
+/* it fills the window: over a backdrop the browser would not let the wheel be held back from the page */
+.command {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 14vh 16px 0;
+  border: 0;
+  overflow: hidden;
+  background: #04060acc;
+  color: var(--bone);
+}
+
+.command::backdrop {
+  background: none;
+}
+
+.command-body {
+  display: flex;
+  flex-direction: column;
+  width: min(580px, 100%);
+  max-height: min(560px, 76vh);
+  margin-inline: auto;
+  border: 1px solid #ffffff26;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0d121d;
+  box-shadow: 0 40px 90px #000c;
+}
+
+.command-field {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  padding: 0 20px;
+  border-bottom: 1px solid #ffffff1f;
+  color: var(--soft);
+}
+
+.command-field:focus-within {
+  border-color: var(--accent);
+}
+
+.command-field input {
+  flex: 1;
+  min-width: 0;
+  height: 60px;
+  font-size: 1.15rem;
+  color: var(--bone);
+}
+
+.command-field input:focus-visible {
+  outline: none;
+}
+
+.command kbd {
+  padding: 3px 8px;
+  border: 1px solid #ffffff2b;
+  border-radius: 6px;
+  font: 12px 'Geist Mono', ui-monospace, monospace;
+}
+
+.command ul {
+  padding: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.command li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.command li svg {
+  color: var(--soft);
+}
+
+.command li[aria-selected='true'] {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.command li[aria-selected='true'] svg {
+  color: var(--accent);
+}
+
+.command small {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--soft);
+}
+
+.command-note {
+  flex: none;
+  padding: 0 22px 16px;
+  font-size: 14.5px;
+  color: var(--accent);
+}
+
+.command-note:empty {
+  display: none;
+}
+
+@media (forced-colors: active) {
+  .command li[aria-selected='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .command-body {
+    animation: menu 0.35s var(--ease);
+  }
+}
+
+.nav-toggle {
+  display: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+}
+
+@media (min-width: 768px) and (max-width: 1099px) {
+  .nav-links {
+    display: none;
+  }
+}
+
+/* on wide screens the chapters sit in the middle, each over a line that fills as it is read */
+@media (min-width: 1100px) {
+  .nav-chapters {
+    gap: 30px;
+    margin-right: auto;
+  }
+
+  .nav-chapters li {
+    position: relative;
+  }
+
+  .nav-chapters i {
+    position: absolute;
+    right: 0;
+    bottom: 7px;
+    left: 0;
+    height: 2px;
+    background: #ffffff2e;
+  }
+
+  .rail-preview {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: calc(50% - 116px);
+    display: flex;
+    align-items: flex-end;
+    width: 232px;
+    aspect-ratio: 16 / 10;
+    padding: 12px 16px;
+    border-radius: 8px;
+    box-shadow: 0 24px 60px #000c, 0 0 0 1px #ffffff26;
+    font-size: 1.35rem;
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-8px);
+    transition: opacity 0.2s, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.3s;
+    pointer-events: none;
+  }
+
+  /* fetched only once someone reaches for the chapters */
+  .nav-chapters:is(:hover, :focus-within) .rail-preview {
+    background: linear-gradient(#07090d00 45%, #07090ddd), var(--world) center / cover;
+  }
+
+  .nav-chapters li:hover a:not([aria-current]) + .rail-preview,
+  .nav-chapters a:focus-visible:not([aria-current]) + .rail-preview {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+}
+
+/* room for the exact middle */
+@media (min-width: 1280px) {
+  .nav-chapters {
+    position: absolute;
+    left: 50%;
+    margin: 0;
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nav > :not(.nav-menu) {
+    animation: drop 0.9s 0.1s var(--ease) backwards;
+  }
+}
+
+@keyframes menu {
+  from { opacity: 0; transform: translateY(-18px); }
+}
+
+@keyframes drop {
+  from { translate: 0 -64px; }
+}
+
+.rail-strip {
+  display: none;
+}
+
+@media (max-width: 1099px) {
+  .rail-preview,
+  .nav-chapters i {
+    display: none;
+  }
+
+  .rail-strip {
+    position: absolute;
+    right: var(--edge);
+    bottom: 0;
+    left: var(--edge);
+    display: block;
+    height: 2px;
+    background: #ffffff24;
+    pointer-events: none;
+  }
+
+  /* cuts the bar into five chapters */
+  .rail-strip::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(90deg, #0000 0 calc((100% - 24px) / 5), #07090d 0 calc((100% - 24px) / 5 + 6px));
+  }
+}
+
+.rail-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--bone);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+@media (max-width: 767px) {
+  .nav {
+    gap: 8px;
+    height: 60px;
+  }
+
+  .nav-chapters,
+  .nav > .nav-links {
+    display: none;
+  }
+
+  .command-open {
+    display: none;
+  }
+
+  .nav-resume {
+    min-height: 44px;
+    padding-inline: 16px;
+  }
+
+  .nav-toggle {
+    display: grid;
+  }
+
+  .nav.is-open {
+    background: var(--ink);
+  }
+
+  .nav-menu {
+    position: absolute;
+    top: 60px;
+    left: 0;
+    width: 100%;
+    max-height: calc(100vh - 60px);
+    max-height: calc(100dvh - 60px);
+    padding: 12px var(--edge) 28px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--ink);
+    box-shadow: 0 40px 60px #000a;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .nav-menu {
+      animation: menu 0.45s var(--ease);
+    }
+
+    .nav-menu li {
+      transform-origin: 50% 0;
+      animation: unfold 0.8s calc(var(--n, 5) * 55ms + 60ms) var(--ease) backwards;
+    }
+
+    .nav-menu li:nth-child(1) { --n: 0; }
+    .nav-menu li:nth-child(2) { --n: 1; }
+    .nav-menu li:nth-child(3) { --n: 2; }
+    .nav-menu li:nth-child(4) { --n: 3; }
+    .nav-menu li:nth-child(5) { --n: 4; }
+  }
+
+  .nav-menu ul:first-child a {
+    width: 100%;
+    font-size: 2.1rem;
+    letter-spacing: -0.045em;
+    color: var(--bone);
+  }
+
+  .nav-menu-links {
+    display: flex;
+    gap: 24px;
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+}
+
+/* thin type over a picture needs a little darkness behind it */
+.hero .serif,
+.hero-role,
+.opener .serif {
+  text-shadow: 0 0 22px #07090d, 0 0 6px #07090d80;
+}
+
+/* ---------- hero ---------- */
+
+.hero .serif {
+  max-width: none;
+}
+
+.hero {
+  height: 230vh;
+}
+
+.hero-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 3vh;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 90px var(--column) 5vh;
+  text-align: center;
+}
+
+.hero .line {
+  display: inline-block;
+}
+
+/* a still of the first world, so the page never opens on black; the live one fades in behind it */
+.hero-body::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 100vh;
+  height: 100lvh;
+  background: url('/images/world-gate.webp') center / cover no-repeat fixed;
+}
+
+@media (orientation: portrait) {
+  .hero-body::before {
+    background-image: url('/images/world-gate-tall.webp');
+  }
+}
+
+html[data-scene='on'] .hero-body::before {
+  opacity: 0;
+  transition: opacity 1s 0.3s;
+}
+
+/* while the page flies in through the city, the name and the bar wait for it to land */
+html[data-opening] {
+  .hero-body::before {
+    background-image: url('/images/world-city.webp');
+    transition: opacity 0.5s;
+  }
+
+  .hero-body > *,
+  .hero-body > * *,
+  .hero-body h1::before,
+  .nav > * {
+    animation-play-state: paused !important;
+  }
+
+  .nav,
+  .hero-foot {
+    opacity: 0;
+  }
+}
+
+@media (orientation: portrait) {
+  html[data-opening] .hero-body::before {
+    background-image: url('/images/world-city-tall.webp');
+  }
+}
+
+.opening-hint {
+  position: fixed;
+  inset: auto 0 26px;
+  z-index: 40;
+  font-size: 14px;
+  text-align: center;
+  color: var(--bone);
+  text-shadow: 0 0 12px #07090d, 0 0 4px #07090d;
+  pointer-events: none;
+}
+
+/* first light: it breaks along the horizon behind the name as the page opens */
+.hero-body h1 {
+  position: relative;
+}
+
+.hero-body h1::before {
+  content: '';
+  position: absolute;
+  inset: -40% -12% -30%;
+  z-index: -1;
+  background: radial-gradient(closest-side, #9dbcf570, #9dbcf500);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-body[data-in] h1::before {
+    animation: dawn 2.2s 0.15s cubic-bezier(0.3, 0, 0.3, 1);
+  }
+
+  .hero-body[data-in] .hero-foot > * {
+    animation: arrive 1.1s 0.12s var(--ease) backwards;
+  }
+
+  .hero-body[data-in] .hero-foot > :nth-child(2) {
+    animation-delay: 0.24s;
+  }
+
+  .hero-body[data-in] .hero-foot > :nth-child(3) {
+    animation-delay: 0.36s;
+  }
+
+  /* one drop of light, the way down; over before anyone scrolls, as anything that runs over the 3D costs frames */
+  .hero-body[data-in] .hero-foot::after {
+    content: '';
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    width: 2px;
+    height: calc(5vh - 10px);
+    background: linear-gradient(transparent, #dbe6fa);
+    opacity: 0;
+    transform-origin: 50% 0;
+    pointer-events: none;
+    animation: fall 1.7s 1.2s cubic-bezier(0.6, 0, 0.3, 1);
+  }
+}
+
+@keyframes fall {
+  0% { opacity: 0; transform: scaleY(0); }
+  45% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(14px); }
+}
+
+@keyframes dawn {
+  from { opacity: 0; transform: scale(0.05, 0.02); }
+  35% { opacity: 1; transform: scale(1.1, 0.05); }
+  60% { opacity: 1; }
+  to { opacity: 0; transform: scale(1.3, 1); }
+}
+
+@keyframes arrive {
+  from { transform: translateY(46px); }
+}
+
+/* the type stands on the water, which is darkened to carry it */
+.hero-body::after {
+  content: '';
+  position: absolute;
+  inset: 45% 0 -12vh;
+  z-index: -1;
+  background: linear-gradient(#07090d00, #07090dc4 50%, #07090d99 76%, #07090d00);
+  pointer-events: none;
+}
+
+.hero-foot {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+
+.hero-role {
+  font-weight: 500;
+}
+
+.hero-actions,
+.ask-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* ---------- work ---------- */
+
+.work {
+  position: relative;
+}
+
+.work-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 28px;
+}
+
+.filters {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 32px;
+}
+
+.filters::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: var(--wide, 0);
+  height: 44px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--accent) 26%, #0d1220);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent);
+  transform: var(--at, none);
+  transition: transform 0.65s var(--ease), width 0.65s var(--ease);
+}
+
+.filters button {
+  min-height: 44px;
+  font-weight: 500;
+  color: var(--soft);
+  transition: color 0.25s;
+}
+
+.filters small {
+  display: inline-block;
+  margin-left: 1px;
+  font-size: 12px;
+  vertical-align: 0.45em;
+  color: var(--accent);
+  transition: transform 0.5s var(--ease);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .filters button:is(:hover, :focus-visible, [aria-pressed='true']) small {
+    transform: translateY(-3px) scale(1.25);
+  }
+}
+
+.filters button:hover {
+  color: var(--bone);
+}
+
+.filters button[aria-pressed='true'] {
+  color: var(--bone);
+}
+
+.chapter {
+  position: relative;
+  min-height: 170vh;
+}
+
+.chapter-stage {
+  display: none;
+}
+
+.chapter-text {
+  position: sticky;
+  top: 24vh;
+  width: calc(var(--column) + clamp(400px, 38vw, 580px));
+  padding-right: 0;
+}
+
+/* a project's text is there while it stands still beside its exhibit, and never half lit; rushed past, it does not blink */
+@media (min-width: 1100px) and (prefers-reduced-motion: no-preference) {
+  .chapter:not([data-top][data-bottom], :focus-within) .chapter-text {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .chapter:is([data-top][data-bottom], :focus-within) .chapter-text {
+    transition: opacity 0.1s 0.22s;
+  }
+}
+
+.chapter-text::before {
+  content: '';
+  position: absolute;
+  inset: -90px -90px -90px calc(var(--column) - 200px);
+  z-index: -1;
+  background: radial-gradient(closest-side at 46% 50%, #07090dd9, #07090d00);
+  pointer-events: none;
+}
+
+.project-title {
+  margin: 0;
+  font-size: clamp(2.5rem, 5.2vw, 5.6rem);
+  font-weight: 600;
+  line-height: 0.92;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+
+.project-title small {
+  display: block;
+  margin-top: 16px;
+  font-size: 1.05rem;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--soft);
+}
+
+.project-badge {
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  vertical-align: super;
+  color: var(--accent);
+}
+
+.chapter-text .serif {
+  max-width: 27ch;
+  margin: 30px 0 18px;
+  font-size: clamp(1.45rem, 2vw, 2rem);
+}
+
+.chapter-text .copy {
+  max-width: 44ch;
+  margin-bottom: 20px;
+}
+
+.project-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 26px;
+}
+
+.exhibits {
+  display: none;
+}
+
+@media (min-width: 1100px) {
+  /* it switches at once: any fade that runs while the camera walks costs an integrated graphics chip a third of its frames */
+  .exhibits {
+    position: fixed;
+    top: 50%;
+    right: var(--edge);
+    z-index: 2;
+    display: grid;
+    transform: translateY(-50%);
+    justify-items: end;
+    font-size: 14.5px;
+    font-weight: 500;
+    text-align: right;
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .exhibits[data-on='true'] {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  /* a tick for each project; the one reached for says its name, the one on show has its title beside it anyway */
+  .exhibits a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: 26px;
+    padding-right: 38px;
+    color: transparent;
+  }
+
+  .exhibits a::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    width: 26px;
+    height: 2px;
+    border-radius: 2px;
+    background: #ffffff85;
+    transform: scaleX(0.5);
+    transform-origin: 100% 50%;
+  }
+
+  .exhibits a:is(:hover, :focus-visible) {
+    color: var(--bone);
+    text-shadow: 0 0 10px #07090d, 0 0 4px #07090d;
+  }
+
+  .exhibits a:is(:hover, :focus-visible, [aria-current])::after {
+    background: var(--accent);
+    transform: none;
+  }
+}
+
+.work-more {
+  display: grid;
+  justify-items: center;
+  padding-bottom: 30vh;
+}
+
+.project-art {
+  overflow: hidden;
+  border-radius: 4px;
+  background: #0d1118;
+}
+
+.project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 72px 24px;
+}
+
+.project-grid .project-title {
+  margin: 22px 0 14px;
+  font-size: 1.8rem;
+  letter-spacing: -0.04em;
+}
+
+.project-grid .project-title small {
+  margin-top: 8px;
+  font-size: 1rem;
+}
+
+.project-grid p {
+  margin-bottom: 14px;
+  line-height: 1.55;
+  color: #c6ceda;
+}
+
+/* ---------- about ---------- */
+
+.about-sheet {
+  padding-block: 10vh 20vh;
+}
+
+/* the photo and everything about its owner, together on one screen */
+.about-me {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  gap: clamp(32px, 5vw, 76px);
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-block: 84px 24px;
+}
+
+/* a slim metal frame: a lit edge, a dark mount, and the photo behind glass */
+.portrait {
+  height: min(660px, 100vh - 130px);
+  aspect-ratio: 4 / 5.1;
+  padding: 13px;
+  border: 1.5px solid #8ea6cf;
+  border-radius: 24px;
+  background: #0f1523;
+}
+
+.portrait-glass {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 13px;
+  background: #07090d;
+}
+
+/* the inner lip of the mount */
+.portrait-glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px #ffffff26;
+  pointer-events: none;
+}
+
+.portrait img {
+  width: 100%;
+  height: 100%;
+}
+
+.portrait img {
+  object-fit: cover;
+  object-position: 50% 22%;
+}
+
+.about-info {
+  display: grid;
+  gap: clamp(20px, 3.4vh, 34px);
+}
+
+.about-name {
+  font-size: clamp(2.2rem, 3.6vw, 3.4rem);
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+
+.about-role {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+  margin-top: 12px;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.about-role span {
+  color: var(--soft);
+}
+
+.about-info .copy {
+  max-width: 62ch;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 24px;
+  padding-block: clamp(14px, 2.4vh, 24px);
+  border-block: 1px solid var(--line);
+}
+
+.stats div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+
+.stats dd {
+  font-size: clamp(2.2rem, 3.4vw, 3.1rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.06em;
+}
+
+.stats dt {
+  margin-top: 6px;
+  font-size: 14.5px;
+  color: var(--soft);
+}
+
+.schools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px 36px;
+  font-size: 15px;
+  color: #c6ceda;
+}
+
+.schools h4 {
+  margin-bottom: 6px;
+  font-size: 1.15rem;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: var(--bone);
+}
+
+.school-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin-top: 6px;
+  color: var(--soft);
+}
+
+.about-more {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 48px clamp(32px, 5vw, 72px);
+  padding-top: 12vh;
+}
+
+.courses {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.courses h4 {
+  font-size: 14.5px;
+  color: var(--soft);
+}
+
+.courses ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.courses li {
+  display: flex;
+  align-items: center;
+  min-height: 66px;
+  padding: 10px 18px;
+  border-radius: 8px;
+  background: linear-gradient(150deg, #1c2638, #0d121c 65%);
+  box-shadow: inset 0 0 0 1px #9dbcf524, inset 0 1px 0 #dbe6fa30;
+  font-size: 1.08rem;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.3s, color 0.3s;
+}
+
+.courses li {
+  position: relative;
+  overflow: clip;
+}
+
+.courses li::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, #fff0 35%, #9dbcf54d 50%, #fff0 65%);
+  transform: translateX(-101%);
+  pointer-events: none;
+}
+
+/* a stem of light grows down the list while its tiles are dealt */
+.courses {
+  position: relative;
+}
+
+.courses::before {
+  content: '';
+  position: absolute;
+  top: 18px;
+  bottom: 0;
+  left: -18px;
+  width: 2px;
+  background: linear-gradient(var(--accent), #9dbcf500);
+  transform-origin: 50% 0;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .courses li:hover {
+    transform: translateY(-6px) scale(1.025);
+    color: #fff;
+  }
+
+  .courses li:hover::after {
+    transform: translateX(101%);
+    transition: transform 0.8s var(--ease);
+  }
+}
+
+.code {
+  /* typing repaints this box and nothing else */
+  contain: content;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #0d1118;
+  font: 13.5px/1.75 'Geist Mono', ui-monospace, Consolas, monospace;
+}
+
+.code-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 22px 0;
+  color: var(--soft);
+}
+
+.code-lines {
+  padding: 16px 22px 24px;
+}
+
+.code-lines > div {
+  display: flex;
+}
+
+.code-text {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.code-lines > div {
+  transition: background 0.3s;
+}
+
+.code-lines > div:hover {
+  background: linear-gradient(90deg, #9dbcf51f, #9dbcf500);
+}
+
+/* what the file returns, once it has been typed */
+.code-result {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: #9dbcf514;
+  color: var(--bone);
+}
+
+.code-result span {
+  color: var(--accent);
+}
+
+.code-result b {
+  margin-left: 12px;
+  font-weight: inherit;
+  color: #8fcfd8;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .code[data-wait]:not([data-typed]) .code-result {
+    opacity: 0;
+  }
+
+  .code[data-typed] .code-result {
+    transform-origin: 0 50%;
+    animation: unfold 0.8s var(--ease) backwards;
+  }
+}
+
+/* takes no room, so the text after it stays put */
+.caret {
+  position: relative;
+}
+
+.caret::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 1px;
+  width: 8px;
+  height: 1.25em;
+  background: var(--accent);
+  animation: blink 1s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+.code-number {
+  flex-shrink: 0;
+  width: 40px;
+  padding-right: 18px;
+  text-align: right;
+  color: #7d8796;
+  user-select: none;
+}
+
+/* ---------- skills ---------- */
+
+.skills {
+  position: relative;
+}
+
+.skills-view {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 4vh;
+  min-height: 100vh;
+  padding: 90px var(--column) 40px;
+}
+
+.skill-sphere {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+@media (min-width: 768px) and (min-aspect-ratio: 1 / 1) {
+  .skill-sphere {
+    left: 38%;
+    width: 62%;
+  }
+}
+
+.skill-sphere:active {
+  cursor: grabbing;
+}
+
+/* the list side stays dark enough to read on */
+.skills-view::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 62%;
+  background: linear-gradient(90deg, #07090ddb 45%, #07090d00);
+  -webkit-mask-image: linear-gradient(transparent, #000 25% 70%, transparent);
+  mask-image: linear-gradient(transparent, #000 25% 70%, transparent);
+  pointer-events: none;
+}
+
+.skills .display {
+  position: relative;
+  max-width: 7ch;
+  pointer-events: none;
+}
+
+.skill-groups {
+  position: relative;
+  width: min(410px, 100%);
+}
+
+/* how far the scroll has come through the groups */
+.skill-groups::before {
+  content: none;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -22px;
+  width: 2px;
+  background: linear-gradient(var(--accent), #dbe6fa);
+  transform-origin: 50% 0;
+}
+
+@supports (animation-timeline: view()) {
+  @media (min-width: 1100px) and (min-height: 760px) and (prefers-reduced-motion: no-preference) {
+    .skill-groups::before {
+      content: '';
+      animation: line-down linear both;
+      animation-timeline: --skills;
+      animation-range: contain 0% contain 100%;
+    }
+  }
+}
+
+.skill-groups > li {
+  position: relative;
+  padding: 0 0 9px;
+}
+
+.skill-groups > li::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: var(--line);
+  transform-origin: 0 50%;
+  transition: background 0.3s;
+}
+
+.skill-groups > li[data-active='true']::before {
+  height: 2px;
+  background: var(--tone);
+}
+
+.skill-groups button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: -7px;
+  font-weight: 500;
+  text-align: left;
+  transition: color 0.3s, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.skill-groups [data-active='true'] button {
+  color: var(--tone);
+  transform: translateX(10px);
+}
+
+.skill-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--bone);
+}
+
+@media (min-width: 1100px) and (min-height: 760px) {
+  .skills {
+    height: 225vh;
+    view-timeline: --skills;
+  }
+
+  .skills-view {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+}
+
+/* ---------- experience ---------- */
+
+.time-view {
+  position: relative;
+}
+
+.roles {
+  padding-bottom: 40vh;
+}
+
+.role {
+  margin-bottom: 28px;
+}
+
+.role-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 32px 56px;
+  padding: 40px 44px;
+  border-radius: 6px;
+  background: var(--panel);
+  /* no soft shadow here or on anything else that scrolls by: painting one can hold a frame up for 200 ms */
+  box-shadow: inset 0 0 0 1px #ffffff1c;
+}
+
+/* the edge of a card lights up as it is dealt */
+.role-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 6px auto;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent), #dbe6fa 30%, transparent);
+  transform-origin: 0 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .role-card[data-wait]:not([data-in])::before {
+    transform: scaleX(0);
+  }
+
+  .role-card[data-wait][data-in]::before {
+    animation: line 1.4s 0.1s var(--ease) backwards;
+  }
+}
+
+/* a lit outline says "you are here": on the role that is up and the tick of the project on show */
+.role-edge,
+.exhibits a::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 1.5px solid var(--accent);
+  border-radius: inherit;
+  /* it switches at once: a fade that runs during a scroll cost frames in some measurements */
+  opacity: 0;
+  pointer-events: none;
+}
+
+.role-edge[data-on='true'],
+.exhibits a[aria-current]::before {
+  opacity: 0.85;
+}
+
+.exhibits a::before {
+  inset: 6px -6px 6px auto;
+  width: 38px;
+  border-radius: 99px;
+}
+
+.role-side {
+  display: flex;
+  flex-direction: column;
+}
+
+.role h3 {
+  margin: 14px 0 6px;
+  font-size: clamp(2.2rem, 3.9vw, 3.7rem);
+  font-weight: 600;
+  line-height: 0.92;
+  letter-spacing: -0.055em;
+  overflow-wrap: break-word;
+}
+
+.role-name {
+  font-size: 1.1rem;
+  font-weight: 500;
+  color: #c6ceda;
+}
+
+.role-period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  font-size: 15px;
+  color: var(--soft);
+}
+
+.role-now {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--accent);
+}
+
+.role-now::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* two doors fold back to the sides of the plate; the logo on it is left exactly as its owner drew it */
+.logo-plate {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 204px;
+  height: 90px;
+  margin-top: 24px;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px #ffffff26;
+}
+
+.logo-plate[data-plate='dark'] {
+  background: #151c29;
+}
+
+.logo-plate[data-plate='light'] {
+  background: #eef1f6;
+}
+
+.logo-plate i {
+  position: absolute;
+  inset: 0 50% 0 0;
+  border-right: 1px solid var(--accent);
+  border-radius: 12px 0 0 12px;
+  background: linear-gradient(160deg, #33425f, #131b2a 75%);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+.logo-plate i + i {
+  inset: 0 0 0 50%;
+  border-right: 0;
+  border-left: 1px solid var(--accent);
+  border-radius: 0 12px 12px 0;
+  transform-origin: 100% 50%;
+}
+
+.logo-plate[data-shut] i {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .logo-plate i {
+    transition: transform 0.6s cubic-bezier(0.7, 0, 0.15, 1);
+  }
+}
+
+.role-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px clamp(14px, 2.2vw, 32px);
+  margin-top: auto;
+  padding-top: 28px;
+}
+
+.role-metrics div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+
+.role-metrics dd {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  font-size: 2.2rem;
+  font-weight: 500;
+  letter-spacing: -0.05em;
+}
+
+.role-metrics dt {
+  font-size: 14px;
+  color: var(--soft);
+}
+
+.role-points {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 24px;
+  line-height: 1.55;
+  color: #cbd2dd;
+}
+
+.role-more {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: -14px 0 14px;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.role-more svg {
+  transition: transform 0.2s;
+}
+
+.role-more[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+/* the passage: a tall track with a view that stays put while the page scrolls normally */
+.is-deep .time-track {
+  height: 600vh;
+}
+
+.is-deep .time-view {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* every card in the deck is as tall as the tallest, so nothing sticks out from behind the front one */
+.is-deep .roles {
+  display: grid;
+  align-content: center;
+  height: 100%;
+  padding-block: 64px 100px;
+}
+
+.is-deep .role {
+  display: grid;
+  grid-area: 1 / 1;
+  margin: 0;
+  pointer-events: none;
+}
+
+.is-deep .role-card {
+  min-height: 470px;
+  transform-origin: 50% 100%;
+  will-change: transform, opacity;
+}
+
+.time-rail {
+  position: absolute;
+  inset: auto var(--column) 20px;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+/* the tunnel is too busy to read small type on */
+.time-view::after {
+  content: none;
+  position: absolute;
+  inset: auto 0 0;
+  height: 150px;
+  background: linear-gradient(#07090d00, #07090de0 60%);
+  pointer-events: none;
+}
+
+.is-deep .time-view::after {
+  content: '';
+}
+
+.time-rail button {
+  min-height: 48px;
+  padding-top: 10px;
+  border-top: 1px solid #ffffff40;
+  font-size: 13.5px;
+  line-height: 1.35;
+  text-align: left;
+  text-shadow: 0 0 10px #07090d, 0 0 4px #07090d;
+  color: #c6ceda;
+  transition: color 0.3s, border-color 0.3s;
+}
+
+/* a light at the head of the line */
+.time-spark {
+  position: absolute;
+  top: -3px;
+  left: 0;
+  width: 100%;
+  height: 7px;
+  transform: translateX(calc((var(--place, 0) + 1) * 20%));
+  will-change: transform;
+  pointer-events: none;
+}
+
+.time-spark::before {
+  content: '';
+  position: absolute;
+  left: -26px;
+  width: 40px;
+  height: 7px;
+  background: radial-gradient(closest-side, #fff, #9dbcf5aa 30%, #9dbcf500);
+}
+
+/* fills while its role is on top */
+.time-rail button {
+  position: relative;
+}
+
+.time-rail button::before {
+  content: '';
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(clamp(0, var(--place, 0) - var(--i) + 1, 1));
+  will-change: transform;
+  transform-origin: 0 50%;
+}
+
+.time-rail strong,
+.time-rail span {
+  display: block;
+  font-weight: 500;
+}
+
+.time-rail button:hover,
+.time-rail [aria-current] {
+  border-color: var(--bone);
+  color: #fff;
+}
+
+/* ---------- contact ---------- */
+
+.contact-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 48px clamp(32px, 6vw, 96px);
+  padding-block: 6vh;
+}
+
+.methods a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  padding-block: 20px;
+  border-top: 1px solid var(--line);
+  transition: border-color 0.3s;
+}
+
+.methods a:hover {
+  border-color: var(--bone);
+}
+
+.arrow {
+  position: relative;
+  align-self: center;
+  overflow: clip;
+}
+
+.arrow svg {
+  transition: transform 0.6s var(--ease);
+}
+
+/* small answers to the mouse */
+.word {
+  display: inline-block;
+}
+
+.to-top {
+  gap: 8px;
+}
+
+.methods li {
+  position: relative;
+  overflow: clip;
+}
+
+/* a press sends a ring of light out from where it happened */
+.btn::after {
+  content: '';
+  position: absolute;
+  top: -120px;
+  left: -120px;
+  z-index: -1;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #dbe6fa00 40%, #dbe6fa 75%, #dbe6fa00);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.btn-solid::after {
+  background: radial-gradient(closest-side, #33415d00 40%, #33415d 75%, #33415d00);
+}
+
+.copy-button {
+  position: absolute;
+  right: 34px;
+  bottom: 10px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--soft);
+  transition: color 0.3s;
+}
+
+.copy-button:is(:hover, :focus-visible),
+.copy-button[data-done='true'] {
+  color: var(--accent);
+}
+
+.copy-button svg {
+  grid-area: 1 / 1;
+  transition: transform 0.5s var(--ease), opacity 0.25s;
+}
+
+.copy-button svg + svg,
+.copy-button[data-done='true'] svg {
+  opacity: 0;
+  transform: scale(0.3) rotate(-50deg);
+}
+
+.copy-button[data-done='true'] svg + svg {
+  opacity: 1;
+  transform: none;
+}
+
+.email-menu {
+  position: fixed;
+  inset: auto;
+  width: min(300px, 100vw - 24px);
+  margin: 0;
+  padding: 14px;
+  border: 1px solid #ffffff33;
+  border-radius: 16px;
+  background: #121b2e;
+  color: var(--bone);
+}
+
+.email-menu:not([popover]) {
+  display: none;
+}
+
+.email-menu p {
+  padding: 2px 10px 8px;
+  font-size: 14px;
+  color: var(--soft);
+  user-select: all;
+}
+
+.email-menu :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding-inline: 10px;
+  border-radius: 10px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.email-menu :is(a, button):is(:hover, :focus-visible) {
+  background: #ffffff1a;
+}
+
+.email-menu .email-note {
+  padding: 8px 10px 0;
+  color: var(--accent);
+  user-select: auto;
+}
+
+.email-menu .email-note:empty {
+  display: none;
+}
+
+.copy-note {
+  position: absolute;
+  top: 18px;
+  right: 34px;
+  font-size: 14px;
+  color: var(--accent);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.3s, transform 0.5s var(--ease);
+}
+
+.copy-note[data-done='true'] {
+  opacity: 1;
+  transform: none;
+}
+
+.chips li,
+.to-top svg {
+  transition: transform 0.5s var(--ease), color 0.3s;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .chips li:hover {
+    color: var(--bone);
+    transform: translateY(-3px);
+  }
+
+  .to-top:hover svg {
+    transform: translateY(-5px);
+  }
+
+  /* the counters spin again */
+  .stats > div:hover .reel-digit::before,
+  .role-metrics > div:hover .reel-digit::before {
+    animation: respin 1.3s calc(var(--i, 0) * 90ms) cubic-bezier(0.12, 0.85, 0.2, 1) backwards !important;
+  }
+
+  .stats > div dt {
+    transition: color 0.3s;
+  }
+
+  .stats > div:hover dt {
+    color: var(--accent);
+  }
+}
+
+@keyframes respin {
+  from { transform: none; }
+}
+
+/* one arrow leaves by the corner while the next comes in from the other */
+.arrow svg + svg {
+  position: absolute;
+  inset: 0;
+  transform: translate(-101%, 101%);
+}
+
+.methods a strong {
+  transition: transform 0.6s var(--ease);
+}
+
+.methods a:focus-visible strong {
+  transform: translateX(10px);
+}
+
+.methods a:focus-visible svg {
+  transform: translate(101%, -101%);
+}
+
+.methods a:focus-visible svg + svg {
+  transform: none;
+}
+
+@media (hover: hover) {
+  .methods a:hover strong {
+    transform: translateX(10px);
+  }
+
+  .methods a:hover svg {
+    transform: translate(101%, -101%);
+  }
+
+  .methods a:hover svg + svg {
+    transform: none;
+  }
+}
+
+.methods span {
+  grid-column: 1 / -1;
+  font-size: 14.5px;
+  color: var(--soft);
+}
+
+.methods strong {
+  font-size: clamp(1.02rem, 1.7vw, 1.6rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 40px;
+}
+
+.facts dt {
+  font-size: 14.5px;
+  color: var(--soft);
+}
+
+.facts dd {
+  margin-top: 2px;
+}
+
+.clock {
+  position: relative;
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  margin-right: 9px;
+  border: 1.5px solid var(--accent);
+  border-radius: 50%;
+  vertical-align: -5px;
+}
+
+.clock i {
+  position: absolute;
+  bottom: 50%;
+  left: calc(50% - 0.75px);
+  width: 1.5px;
+  height: 5px;
+  border-radius: 2px;
+  background: var(--bone);
+  transform: rotate(var(--h));
+  transform-origin: 50% 100%;
+}
+
+.clock i + i {
+  height: 8px;
+  background: var(--accent);
+  transform: rotate(var(--m));
+}
+
+/* the hands run from noon to the time it is in Boston */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal[data-in] .clock i {
+    animation: hand 2.2s 0.7s cubic-bezier(0.3, 0, 0.1, 1) backwards;
+  }
+
+  .reveal[data-in] .clock i + i {
+    animation-name: long-hand;
+  }
+}
+
+@keyframes hand {
+  from { transform: rotate(0); }
+}
+
+@keyframes long-hand {
+  from { transform: rotate(-1080deg); }
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 26px;
+}
+
+.message label {
+  width: 100%;
+  font-size: 14.5px;
+  color: var(--soft);
+}
+
+.message input,
+.message textarea {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  /* text stops short of the tick */
+  padding: 10px 34px 10px 0;
+  border: 0;
+  border-radius: 0;
+  /* a tick, drawn once what was typed will do */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23a5dcf0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 10.5 4 4 8-9'/%3E%3C/svg%3E") right 14px top 25px / 0 0 no-repeat;
+  font-size: 1.15rem;
+  color: var(--bone);
+  resize: none;
+}
+
+.message :is(input, textarea):focus-visible {
+  outline: none;
+}
+
+.message :is(input, textarea):user-valid {
+  background-position: right 4px top 15px;
+  background-size: 20px 20px;
+}
+
+/* every field stands on a line; a brighter one is drawn over it when the field is chosen, and stays when it is done */
+.message label {
+  position: relative;
+}
+
+.message label::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: #ffffff70;
+  transform-origin: 0 50%;
+}
+
+.message label::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent), #dbe6fa);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.7s var(--ease);
+}
+
+.message label:is(:focus-within, :has(:user-valid))::after {
+  transform: none;
+}
+
+/* with forced colours the drawn lines are gone, so a field gets a real box, and a ring inside it when it is chosen */
+@media (forced-colors: active) {
+  .message :is(input, textarea) {
+    padding-left: 10px;
+    border: 1px solid;
+    background-color: Canvas;
+  }
+
+  .message :is(input, textarea):focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: -5px;
+  }
+}
+
+.message ::placeholder {
+  transition: transform 0.6s var(--ease), opacity 0.4s;
+}
+
+.message :focus::placeholder {
+  opacity: 0.55;
+  transform: translateX(12px);
+}
+
+.message ::placeholder {
+  color: #8f99a8;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .message :is(input, textarea) {
+    transition: background-size 0.5s var(--ease), background-position 0.5s var(--ease);
+  }
+
+  .reveal[data-wait][data-in] .message label::before {
+    animation: line 1.4s calc(var(--n, 0) * 140ms + 200ms) var(--ease) backwards;
+  }
+
+  /* ready to go: the plane pulls at the button twice */
+  .message:valid .btn svg {
+    animation: tug 0.8s 0.2s var(--ease) 2;
+  }
+
+  .reveal[data-in] .facts > :first-child dd::before {
+    animation: beat 1.4s 1.2s ease-out 3;
+  }
+
+  .message-note[data-status='sent'] {
+    transform-origin: 0 50%;
+    animation: unfold 0.9s var(--ease);
+  }
+}
+
+@keyframes tug {
+  40% { transform: translate(7px, -5px) rotate(-8deg); }
+}
+
+@keyframes beat {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); }
+  to { box-shadow: 0 0 0 12px transparent; }
+}
+
+.facts > :first-child dd {
+  position: relative;
+  padding-left: 18px;
+}
+
+.facts > :first-child dd::before {
+  content: '';
+  position: absolute;
+  top: 0.5em;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* light runs through the button while a message is on its way, and a tick is drawn once it is there */
+.message[data-status='sending'] .btn::before {
+  background: #9dbcf5;
+  transform: translateX(-12%);
+  transition: transform 4s cubic-bezier(0.1, 0.8, 0.2, 1);
+}
+
+.message-note svg {
+  display: inline-block;
+  margin-right: 8px;
+  vertical-align: -4px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .message-note path {
+    stroke-dasharray: 30;
+    animation: write 0.8s 0.25s var(--ease) backwards;
+  }
+}
+
+@keyframes write {
+  from { stroke-dashoffset: 30; }
+}
+
+/* the paper plane leaves with the message */
+.message .btn svg {
+  transition: transform 0.7s cubic-bezier(0.5, 0, 0.2, 1), opacity 0.5s;
+}
+
+.message:is([data-status='sending'], [data-status='sent']) .btn svg {
+  opacity: 0;
+  transform: translate(70px, -46px);
+}
+
+.message-note {
+  font-size: 14px;
+  color: var(--soft);
+}
+
+.message-note[data-status='sent'] {
+  font-size: 1.1rem;
+  color: var(--accent);
+}
+
+.message-note[data-status='failed'] {
+  font-size: 1.1rem;
+  color: #ffb4bd;
+}
+
+/* ---------- footer ---------- */
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 135vh;
+  padding-bottom: 26px;
+}
+
+.footer-name {
+  display: grid;
+  align-content: end;
+  height: 82vh;
+  padding-inline: var(--edge);
+  text-align: center;
+}
+
+.wordmark {
+  font-size: 13.6vw;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+}
+
+/* the blocks spell the name instead */
+html[data-scene='on'] .wordmark {
+  visibility: hidden;
+}
+
+.footer-foot {
+  position: relative;
+  padding: 90px var(--column) 0;
+  font-size: 15px;
+  color: #cbd2dd;
+}
+
+/* the water darkens under the small print */
+.footer-foot::before {
+  content: '';
+  position: absolute;
+  inset: 50px 0 -26px;
+  z-index: -1;
+  background: linear-gradient(#07090d00, #07090dd9 50px);
+}
+
+.footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block: -6px;
+  color: var(--bone);
+}
+
+.footer-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 32px;
+  color: var(--soft);
+}
+
+/* ---------- case study ---------- */
+
+/* the page steps back while the camera is inside a project, and waits for the case to clear before it returns */
+main > *,
+.work > *,
+.nav {
+  transition: opacity 0.45s 0.2s;
+}
+
+html[data-case] main > *:not(.work),
+html[data-case] .work > *:not(.case),
+html[data-case] .nav {
+  opacity: 0;
+  transition-delay: 0s;
+}
+
+.case {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  border: 0;
+  overflow: hidden scroll;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  background: none;
+  color: var(--bone);
+  opacity: 0;
+  transition: opacity 0.4s, overlay 0.4s allow-discrete, display 0.4s allow-discrete;
+}
+
+.case[open] {
+  opacity: 1;
+}
+
+/* fading out: nothing here is in the way any more, and the title is already flying home */
+.case:not([open]) {
+  pointer-events: none;
+}
+
+.case-text {
+  transition: transform 0.5s cubic-bezier(0.5, 0, 0.8, 0.4);
+}
+
+.case:not([open]) .case-text {
+  transform: translateX(-90px);
+}
+
+.case:not([open]) h2 {
+  visibility: hidden;
+}
+
+.in-flight {
+  position: fixed;
+  inset: auto;
+  z-index: 60;
+  border: 0;
+  overflow: visible;
+  background: none;
+  color: var(--bone);
+  pointer-events: none;
+}
+
+/* the title has left for the case study, so it cannot also be here */
+html[data-case] .project-name {
+  visibility: hidden;
+}
+
+.case::-webkit-scrollbar {
+  display: none;
+}
+
+.case::backdrop {
+  background: none;
+}
+
+/* the picture is framed for the big screen while a case is open */
+.case-bars i {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 4.5vh;
+  background: #020305;
+  transform: translateY(-101%);
+  transition: transform 0.8s 0.1s var(--ease);
+  pointer-events: none;
+}
+
+.case-bars i + i {
+  inset: auto 0 0;
+  transform: translateY(101%);
+}
+
+.case[open] .case-bars i {
+  transform: none;
+}
+
+@starting-style {
+  .case[open] .case-bars i {
+    transform: translateY(-101%);
+  }
+
+  .case[open] .case-bars i + i {
+    transform: translateY(101%);
+  }
+}
+
+.case-body {
+  /* always a little taller than the screen, so the wheel never reaches the page behind */
+  position: relative;
+  /* the room above the text on a phone belongs to this box, and does not move the button down */
+  display: flow-root;
+  min-height: calc(100% + 1px);
+}
+
+.case-window {
+  display: none;
+}
+
+.case-text {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  width: min(47vw, 760px);
+  min-height: 100vh;
+  /* the button, and as much air below it as above it */
+  padding: calc(9vh + 24px + 44px) 48px 56px var(--edge);
+}
+
+/* the title travels here from the page; the rest arrives behind it, line after line */
+.case-text > * {
+  animation: case-in 0.75s calc(0.4s + var(--n, 0) * 60ms) cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+.case-text > :nth-child(3) { --n: 1; }
+.case-text > :nth-child(4) { --n: 2; }
+.case-text > :nth-child(5) { --n: 3; }
+.case-text > :nth-child(n + 6) { --n: 4; }
+
+.case[data-morph] h2 {
+  animation: none;
+}
+
+.case h2 {
+  justify-self: start;
+}
+
+.case-text::before {
+  content: '';
+  position: absolute;
+  inset: 0 -14vw 0 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #07090df5 58%, #07090d00);
+  pointer-events: none;
+  transform-origin: 0 50%;
+  animation: shade 0.9s 0.1s var(--ease) backwards;
+}
+
+/* the shade is drawn open by an edge of light, which stays behind as a hairline */
+.case-text::after {
+  content: '';
+  position: absolute;
+  inset: 8vh -10vw 8vh auto;
+  z-index: -1;
+  width: 2px;
+  background: linear-gradient(transparent, var(--accent) 30% 70%, transparent);
+  opacity: 0.35;
+  pointer-events: none;
+  animation: edge 0.95s 0.1s var(--ease) backwards;
+}
+
+@keyframes shade {
+  from { opacity: 0; transform: scaleX(0); }
+}
+
+@keyframes edge {
+  from { opacity: 1; transform: translateX(-60vw) scaleY(0.3); }
+  70% { opacity: 1; }
+}
+
+/* the back of a turned page: the next case comes round with it */
+.case[data-turn] .case-text {
+  transform-origin: 0 50%;
+  animation: turn-in 0.8s cubic-bezier(0.1, 0.7, 0.2, 1) backwards;
+}
+
+.case[data-turn] .case-text > * {
+  animation: none;
+}
+
+@keyframes turn-in {
+  from { opacity: 0; transform: perspective(1600px) rotateY(80deg); }
+}
+
+@keyframes case-in {
+  from { opacity: 0; transform: translateX(-40px); }
+}
+
+/* it stands above the title and scrolls away with it, so that it never lies on the text */
+.case-back {
+  position: absolute;
+  top: calc(4.5vh + 12px);
+  left: var(--edge);
+  z-index: 2;
+  background: #1a202b;
+  animation: case-back-in 0.4s 0.4s both;
+}
+
+@keyframes case-back-in {
+  from { opacity: 0; }
+}
+
+.case-text .project-title:focus-visible {
+  outline: none;
+}
+
+.case-text h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.case-text section p,
+.case-built li {
+  max-width: 54ch;
+  line-height: 1.55;
+  color: #dbe1ea;
+}
+
+.case-built {
+  display: grid;
+  gap: 12px;
+}
+
+.case-built li {
+  position: relative;
+  padding-top: 12px;
+}
+
+.case-built li::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, var(--accent), var(--line) 40%);
+  transform-origin: 0 50%;
+}
+
+.case-text .project-links {
+  margin-top: 0;
+}
+
+.case-note {
+  font-size: 14px;
+  color: var(--soft);
+}
+
+/* the 3D exhibit is a second way in; the button beside the text is the first */
+.chapter-door {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+
+/* beside the text, so that the figure turns to the mouse only when it is meant */
+@media (min-width: 1100px) {
+  html[data-scene='on'] .chapter-door {
+    left: calc(var(--column) + clamp(420px, 40vw, 600px));
+  }
+}
+
+.project-grid .case-open {
+  display: block;
+  width: 100%;
+}
+
+html[data-scene='off'] .case {
+  background: var(--ink);
+}
+
+html[data-scene='off'] .case-window {
+  display: block;
+  position: fixed;
+  inset: 0 0 0 50vw;
+}
+
+html[data-scene='off'] .case-window .project-picture {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.project-picture {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+/* ---------- when the worlds cannot be drawn, or motion is off ---------- */
+
+html[data-scene='off'] {
+  [data-world] {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .hero,
+  .skills {
+    height: auto;
+  }
+
+  .opener,
+  .skills-view,
+  .footer-name {
+    background: linear-gradient(#07090d00 60%, var(--ink)), var(--still) center / cover no-repeat fixed;
+  }
+
+  .work .opener { --still: url('/images/world-gallery.webp'); }
+  #about .opener { --still: url('/images/world-stair.webp'); }
+  .experience .opener { --still: url('/images/world-passage.webp'); }
+  .contact .opener { --still: url('/images/world-horizon.webp'); }
+  .skills-view { --still: none; }
+  .footer-name { --still: none; height: auto; }
+
+  .sheet {
+    padding-block: 12vh;
+    background: none;
+  }
+
+  .sheet::before,
+  .sheet::after {
+    content: none;
+  }
+
+  .about-sheet {
+    padding-top: 0;
+  }
+
+  .chapter {
+    min-height: 0;
+    padding-block: 7vh;
+  }
+
+  .chapter-text {
+    position: relative;
+    top: 0;
+  }
+
+  .chapter-stage {
+    display: block;
+    width: min(max(42vw, 420px), 100% - 2 * var(--column));
+    margin: 0 var(--column) 28px;
+    overflow: hidden;
+    border-radius: 4px;
+  }
+
+  .exhibits {
+    display: none;
+  }
+
+  .work-more {
+    padding-bottom: 12vh;
+  }
+
+  .footer {
+    min-height: 0;
+  }
+}
+
+/* ---------- transitions ---------- */
+
+/* driven by the page's own scrolling; browsers without scroll timelines show the finished state */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* the two names part and let the visitor through the gate */
+    .hero .line {
+      animation: part linear both;
+      animation-timeline: scroll(root);
+      animation-range: 4vh 85vh;
+    }
+
+    .hero .line:last-child {
+      --way: 1;
+    }
+
+    /* what is far from the screen rests */
+    html[data-resting] :is(.opener, .about-more, .contact-grid):not([data-near]) {
+      &::after,
+      .display {
+        animation: none !important;
+      }
+    }
+
+    html[data-resting] :is(.about-more, .contact-grid):not([data-near]) > * {
+      animation-name: none;
+    }
+
+    .sheet {
+      view-timeline: --sheet;
+    }
+
+    .sheet::before {
+      animation: widen linear both;
+      animation-timeline: --sheet;
+      animation-range: entry-crossing 0% entry-crossing 24vh;
+    }
+
+    .sheet::after {
+      animation: narrow linear both;
+      animation-timeline: --sheet;
+      animation-range: exit-crossing calc(100% - 24vh) exit-crossing 100%;
+    }
+
+    .opener {
+      view-timeline: --opener;
+    }
+
+    .opener::after {
+      animation: lead linear both;
+      animation-timeline: --opener;
+      animation-range: entry 15% exit 10%;
+    }
+
+    /* a title that has been read sinks back into its world */
+    .opener .display {
+      transform-origin: 50% 100%;
+      animation: recede linear both;
+      animation-timeline: --opener;
+      animation-range: exit 5% exit 85%;
+    }
+
+    /* the two halves of the coursework screen arrive from either side */
+    @media (min-width: 1024px) {
+      .about-more > * {
+        animation: side linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 90%;
+      }
+
+      .about-more > .code {
+        --way: 1;
+      }
+
+      .contact-grid > * {
+        animation: side linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 80%;
+      }
+
+      .contact-grid > form {
+        --way: 1;
+      }
+    }
+
+    /* inside a case study each line draws itself and brings its text along */
+    .case-built li,
+    .case-text h3 {
+      animation: follow linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+
+    .case-built li::before {
+      animation: line linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+
+    /* where the cards are not a deck, a plate opens by its own place on the screen */
+  }
+}
+
+@keyframes part {
+  to { transform: translateX(calc(var(--way, -1) * 38vw)); }
+}
+
+@keyframes line-down {
+  from { transform: scaleY(0); }
+}
+
+@keyframes follow {
+  from { opacity: 0.2; transform: translateX(-46px); }
+}
+
+@keyframes widen {
+  from { transform: scaleX(0.58); }
+}
+
+@keyframes narrow {
+  to { transform: scaleX(0.58); }
+}
+
+@keyframes lead {
+  0% { opacity: 1; transform: scaleY(0); }
+  45% { opacity: 1; transform: none; }
+  60%, 100% { opacity: 0; transform: translateY(20vh) scaleY(0.2); }
+}
+
+/* the tunnel is dark enough by itself, and the title that is flown through needs no line under it */
+.experience .opener::before,
+.experience .opener .display::after {
+  content: none;
+}
+
+@keyframes recede {
+  to { transform: scale(0.7); }
+}
+
+@keyframes side {
+  from { transform: translateX(calc(var(--way, -1) * min(110px, var(--column)))); }
+}
+
+/* from one page to another: the old one sinks away, and the new one opens like an iris */
+@view-transition {
+  navigation: auto;
+}
+
+html:not([data-fade])::view-transition-old(root) {
+  animation: page-out 0.7s cubic-bezier(0.6, 0, 0.8, 0.4) both;
+}
+
+html:not([data-fade])::view-transition-new(root) {
+  animation: iris 1.1s 0.15s cubic-bezier(0.6, 0, 0.15, 1) both;
+}
+
+@keyframes page-out {
+  to { transform: scale(0.86); opacity: 0; }
+}
+
+@keyframes iris {
+  from { clip-path: circle(0 at 50% 50%); }
+  to { clip-path: circle(75% at 50% 50%); }
+}
+
+html[data-fade]::view-transition-old(root),
+html[data-fade]::view-transition-new(root) {
+  animation-duration: 0.5s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+
+/* ---------- smaller screens ---------- */
+
+@media (max-width: 1099px) {
+  .chapter-text {
+    width: 62vw;
+  }
+}
+
+@media (max-width: 1023px) {
+  .role-card {
+    grid-template-columns: 1fr;
+    padding: 32px 28px;
+  }
+
+  .role-metrics {
+    margin-top: 0;
+    padding-top: 20px;
+  }
+
+  .role-points:not([data-open='true']) li:nth-child(n + 3) {
+    display: none;
+  }
+
+  .role-more {
+    display: inline-flex;
+  }
+
+  .about-more,
+  .contact-grid {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 72px;
+  }
+}
+
+/* phones and tablets held upright: the exhibit above, its text below */
+@media (max-width: 767px), (max-aspect-ratio: 1 / 1) {
+  .about-me {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .portrait {
+    width: 100%;
+    max-width: 440px;
+    height: auto;
+  }
+
+  .chapter-door {
+    inset: 0 0 auto;
+    height: 62vh;
+  }
+
+  .case-text {
+    align-content: start;
+    width: 100%;
+    margin-top: 45vh;
+    padding: 26px var(--edge) 48px;
+  }
+
+  .case-text::before {
+    inset: -40px 0 0;
+    background: linear-gradient(#07090d00, #07090df5 46px);
+  }
+
+  .case-text::after {
+    display: none;
+  }
+
+  html[data-scene='off'] .case-window {
+    inset: 0 0 auto;
+    height: 48vh;
+  }
+
+  .chapter {
+    min-height: 0;
+    padding-top: 62vh;
+    padding-bottom: 14vh;
+  }
+
+  .chapter-text {
+    position: relative;
+    top: 0;
+    width: auto;
+    min-width: 0;
+    padding-right: var(--edge);
+  }
+
+  .chapter-text::before {
+    inset: -70px 0;
+    background: linear-gradient(#07090d00, #07090dcc 70px calc(100% - 70px), #07090d00);
+  }
+
+  .skills-view {
+    align-content: start;
+    gap: 0;
+    padding-bottom: 60vh;
+  }
+
+  .skills-view::before {
+    display: none;
+  }
+
+  .skills .display {
+    padding-top: 6vh;
+  }
+
+  .skill-sphere {
+    height: 100vh;
+    height: 100svh;
+  }
+
+  .skill-groups {
+    width: 100%;
+    margin-top: 76vh;
+  }
+
+  .skill-groups::before {
+    content: '';
+    position: absolute;
+    inset: -70px calc(var(--edge) * -1);
+    z-index: -1;
+    background: linear-gradient(#07090d00, #07090dcc 70px calc(100% - 70px), #07090d00);
+  }
+}
+
+@media (max-width: 767px) {
+  .display {
+    font-size: 17.2vw;
+  }
+
+  .hero-body {
+    padding-bottom: 26px;
+  }
+
+  .hero-foot {
+    gap: 22px;
+  }
+
+  .hero .line {
+    display: block;
+  }
+
+  .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .schools {
+    grid-template-columns: 1fr;
+  }
+
+  .role-card {
+    padding: 28px 20px;
+  }
+
+  .code {
+    font-size: 12px;
+  }
+
+  .code-lines {
+    padding: 14px 12px 20px;
+  }
+
+  .code-number {
+    width: 30px;
+    padding-right: 10px;
+  }
+
+}
+
+/* landscape phones */
+@media (max-height: 500px) {
+  .display {
+    font-size: min(12vw, 24vh);
+  }
+
+  .hero-body {
+    padding-top: 64px;
+    padding-bottom: 14px;
+    gap: 12px;
+  }
+
+  .hero-role {
+    margin-bottom: 8px;
+  }
+
+  .serif {
+    font-size: 1.4rem;
+  }
+}

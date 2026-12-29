@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sainath Gandhe | Full Stack Engineer & AI Builder</title>
+    <meta name="description" content="Full Stack Engineer and AI Builder. Software Dev Engineer at Amazon, ex-Boeing, YC alumnus. Specializing in React, TypeScript, Python, Kotlin, Swift, AWS, and LangChain-powered AI systems." />
+    <meta name="theme-color" content="#07090d" />
+    <meta name="author" content="Sainath Gandhe" />
+
+    <meta property="og:title" content="Sainath Gandhe | Full Stack Engineer & AI Builder" />
+    <meta property="og:description" content="Full Stack Engineer and AI Builder. Software Dev Engineer at Amazon, ex-Boeing, YC alumnus. Specializing in React, TypeScript, Python, Kotlin, Swift, AWS, and LangChain-powered AI systems." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://my-portfolio-sainath-gandhes-projects.vercel.app/images/share.jpg" />
+    <meta property="og:url" content="https://my-portfolio-sainath-gandhes-projects.vercel.app" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://my-portfolio-sainath-gandhes-projects.vercel.app/images/share.jpg" />
+    <meta name="twitter:title" content="Sainath Gandhe | Full Stack Engineer &amp; AI Builder" />
+    <meta name="twitter:description" content="Full Stack Engineer and AI Builder. Now at Amazon, ex-Boeing, YC alumnus. React, TypeScript, Python, Kotlin, Swift, AWS, LangChain." />
+    <meta name="keywords" content="Sainath Gandhe, Full Stack Engineer, AI Engineer, React, TypeScript, Python, Kotlin, Swift, AWS, LangChain, Amazon, Boeing, YC" />
+
+    <script>
+      // the first picture: the city the page flies in through, or the place it lands on when it does not fly
+      {
+        const first = document.createElement('link'), flies = !(location.hash.startsWith('#case-') && performance.getEntriesByType('navigation')[0]?.type !== 'reload') && !matchMedia('(prefers-reduced-motion: reduce)').matches && 'WebGL2RenderingContext' in window;
+        Object.assign(first, { rel: 'preload', as: 'image', fetchPriority: 'high', href: `/images/world-${flies ? 'city' : 'gate'}${matchMedia('(orientation: portrait)').matches ? '-tall' : ''}.webp` });
+        document.head.append(first);
+      }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Newsreader:opsz,wght@6..72,300..400&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+  </head>
+
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
